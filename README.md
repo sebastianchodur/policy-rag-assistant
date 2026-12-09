@@ -4,6 +4,10 @@ A chat assistant that answers questions about a manufacturing company's internal
 
 The 10 policies are synthetic (health and safety, goods receipt, supplier complaints, purchase approval, chemicals storage, CNC maintenance, quality control, working time, business travel, personal data and AI). Two of them contain fictional contact details to show the anonymization.
 
+![Chat](docs/chat.png)
+
+The answer replaces the phone numbers with `[TELEFÓN]` and cites the sections. The "Použité zdroje" (sources) panel shows the original text from the local database; only the anonymized version was sent to Claude, as the note at the bottom says.
+
 ## How it works
 
 ```
