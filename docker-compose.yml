@@ -1,0 +1,14 @@
+# Own database on port 5433, so it can run next to invoice-data-pipeline (5432)
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_rag:/var/lib/postgresql/data
+volumes:
+  pgdata_rag:
