@@ -1,13 +1,14 @@
 """
 Retrieval evaluation (no LLM calls, free to run).
 
-22 test questions, each with the policy section that answers it. The questions
-use different wording than the policies. Measures Hit@1 and Hit@3.
+Two sets of 22 questions, each question with the policy section that answers
+it. The questions use different wording than the policies. Hit@4 matters most:
+4 sections are sent to Claude, so it can only answer if the right one is there.
 
 Run:  uv run eval_retrieval.py
 """
 
-from rag import search
+from rag import TOP_K, search
 
 TESTS = [
     ("Kto musí schváliť objednávku za 3 000 eur?", "SM-04", "§2"),
@@ -35,31 +36,47 @@ TESTS = [
 ]
 
 
-def main():
-    hit1 = hit3 = doc3 = 0
-    misses = []
-    for question, doc, sec in TESTS:
-        hits = search(question, k=3)
-        keys = [(h["doc_id"], h["section"].split(" ")[0]) for h in hits]
-        if keys[0] == (doc, sec):
-            hit1 += 1
-        if (doc, sec) in keys:
-            hit3 += 1
-        else:
-            misses.append(f"{question} -> očakávané {doc} {sec}, nájdené {keys}")
-        if doc in [k[0] for k in keys]:
-            doc3 += 1
+# Second set, written before the keyword search was added.
+TESTS_2 = [
+    ("Kde si môžem zapáliť cigaretu?", "SM-01", "§5"),
+    ("Môžem mať pri stroji v ušiach slúchadlá?", "SM-01", "§5"),
+    ("Aké topánky potrebujem do haly?", "SM-01", "§2"),
+    ("Čo mám urobiť, keď kamión privezie rozbitú škatuľu?", "SM-02", "§1"),
+    ("Z ktorých materiálov sa pri príjme berie vzorka?", "SM-02", "§2"),
+    ("Koľko fotiek treba k reklamácii?", "SM-03", "§3"),
+    ("Ako dlho má dodávateľ na odpoveď?", "SM-03", "§5"),
+    ("Môžem rozdeliť objednávku na dve menšie, aby som nepotreboval podpis konateľa?", "SM-04", "§2"),
+    ("Ako sa preveruje nový dodávateľ?", "SM-04", "§4"),
+    ("Pri akej teplote sa skladujú mazivá?", "SM-05", "§2"),
+    ("Kde nájdem karty bezpečnostných údajov?", "SM-05", "§1"),
+    ("Čo treba skontrolovať na stroji pred začiatkom zmeny?", "SM-06", "§1"),
+    ("Kedy sa čistia filtre chladiacej kvapaliny?", "SM-06", "§2"),
+    ("Kedy môžeme poslať hotové výrobky zákazníkovi?", "SM-07", "§2"),
+    ("Dokedy musíme odpovedať zákazníkovi, ktorý reklamuje?", "SM-07", "§4"),
+    ("Zabudol som si pípnuť kartu, čo teraz?", "SM-08", "§2"),
+    ("Som chorý, komu a kedy to mám povedať?", "SM-08", "§4"),
+    ("Kedy mi zaplatia nadčasy?", "SM-08", "§5"),
+    ("Kto mi schváli služobnú cestu do Nemecka?", "SM-09", "§1"),
+    ("Môžem ísť na služobku vlastným autom?", "SM-09", "§2"),
+    ("Kto má prístup k osobným údajom?", "SM-10", "§1"),
+    ("Aký kontakt má zodpovedná osoba pre ochranu údajov?", "SM-10", "§4"),
+]
 
-    n = len(TESTS)
-    print(f"Testovacích otázok: {n}")
-    print(f"Hit@1 (správna sekcia na 1. mieste): {hit1}/{n} = {100 * hit1 / n:.0f} %")
-    print(f"Hit@3 (správna sekcia v top 3):      {hit3}/{n} = {100 * hit3 / n:.0f} %")
-    print(f"Správna smernica v top 3:            {doc3}/{n} = {100 * doc3 / n:.0f} %")
-    if misses:
-        print("\nMinuté otázky:")
-        for m in misses:
-            print("  ", m)
+
+def evaluate(name: str, tests: list[tuple[str, str, str]]) -> None:
+    positions, misses = [], []
+    for question, doc, sec in tests:
+        keys = [(h["doc_id"], h["section"].split(" ")[0]) for h in search(question, k=TOP_K)]
+        positions.append(keys.index((doc, sec)) if (doc, sec) in keys else TOP_K)
+        if (doc, sec) not in keys:
+            misses.append(f"{question} -> očakávané {doc} {sec}, nájdené {keys}")
+    n = len(tests)
+    print(f"{name} ({n} otázok): " + " | ".join(
+        f"Hit@{k} {sum(p < k for p in positions)}/{n}" for k in (1, 3, TOP_K)))
+    for m in misses:
+        print("   minuté:", m)
 
 
 if __name__ == "__main__":
-    main()
+    evaluate("Sada 1", TESTS)
+    evaluate("Sada 2", TESTS_2)

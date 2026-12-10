@@ -8,7 +8,7 @@ import streamlit as st
 
 from rag import ask
 
-st.set_page_config(page_title="Asistent pre interné smernice", page_icon="📘")
+st.set_page_config(page_title="Asistent pre interné smernice")
 st.title("Asistent pre interné smernice")
 st.caption("Ukážkový projekt na modelových dátach · odpovedá iba zo smerníc a cituje zdroj")
 
@@ -41,6 +41,11 @@ if question:
         with st.spinner("Hľadám v smerniciach…"):
             result = ask(question)
         st.markdown(result["answer"])
+        if result["cut_off"]:
+            st.warning("Odpoveď nie je celá. Skúste otázku zúžiť.")
+        if result["wrong_citations"]:
+            st.warning("Odpoveď cituje sekcie, ktoré neboli medzi zdrojmi: " + ", ".join(result["wrong_citations"])
+                       + ". Overte ju v smernici.")
         with st.expander("Použité zdroje"):
             for s in result["sources"]:
                 st.markdown(f"**{s['doc_id']} {s['doc_title']}** – {s['section']} · podobnosť {s['score']:.2f}")

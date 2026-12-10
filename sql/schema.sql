@@ -12,5 +12,6 @@ CREATE TABLE doc_chunks (
     embedding   vector(384) NOT NULL    -- rozmer podľa embedding modelu
 );
 
--- HNSW index na rýchle vyhľadávanie podľa kosínusovej vzdialenosti
+-- HNSW index podľa kosínusovej vzdialenosti. Pri desiatkach chunkov rag.py porovnáva všetky,
+-- index sa uplatní až pri veľkej zbierke s ORDER BY embedding <=> ... LIMIT.
 CREATE INDEX ON doc_chunks USING hnsw (embedding vector_cosine_ops);

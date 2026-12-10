@@ -41,11 +41,13 @@ def connect(register: bool = True):
 
 
 # --- Anonymizácia pred odoslaním textu do LLM (GDPR) ---
+# IBAN goes before the phone number, because digits inside an IBAN can look like one.
 PATTERNS = [
     (re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+"), "[E-MAIL]"),
-    (re.compile(r"\+?421[\s\d]{9,12}\d|\b0\d{3}[\s]?\d{3}[\s]?\d{3}\b"), "[TELEFÓN]"),
-    (re.compile(r"\bSK\d{2}(\s?\d{4}){5}\b"), "[IBAN]"),
-    (re.compile(r"\b\d{6}/\d{3,4}\b"), "[RODNÉ ČÍSLO]"),
+    (re.compile(r"\bSK\d{2}(\s?\d{4}){5}\b", re.I), "[IBAN]"),
+    (re.compile(r"(?:\+|\b00|\b)421(?:[\s/-]?\d){9}\b|\b0\d{3}[\s/-]?\d{3}[\s/-]?\d{3}\b"), "[TELEFÓN]"),
+    # with a slash, or 9-10 digits whose 3rd digit can start a month (women have month + 50)
+    (re.compile(r"\b\d{6}\s?/\s?\d{3,4}\b|\b\d{2}[0156]\d[0-3]\d{4,5}\b"), "[RODNÉ ČÍSLO]"),
 ]
 
 
