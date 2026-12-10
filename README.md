@@ -23,7 +23,9 @@ question -> ranking by meaning (embeddings) + by keywords (BM25) -> 4 best chunk
 - **Grounded answers**: Claude Haiku 5.5 answers only from the retrieved text, cites every claim, and says "V smerniciach som odpoveď nenašiel." (not found in the policies) when the sources do not contain the answer.
 - **Citation check**: code compares the cited sections with the sources that were sent; the chat shows a warning if they do not match.
 
-## Retrieval quality
+## Results
+
+### Retrieval quality
 
 `eval_retrieval.py` asks 2 x 22 questions worded differently from the policies and checks whether the correct section is retrieved. Hit@4 matters most, because 4 sections are sent to Claude.
 
@@ -36,7 +38,7 @@ question -> ranking by meaning (embeddings) + by keywords (BM25) -> 4 best chunk
 
 The first version missed questions such as "Môžem dať zmluvu do ChatGPT?" (may I put a contract into ChatGPT), although the policy contains the word "zmluvy". Keyword search finds exactly these. Set 2 was written before the change, to see whether it helps beyond the questions that prompted it: there it finds one more section in the top 4, but ranks one fewer first and one fewer in the top 3. Both sets were then used to compare the variants, so a fresh set would be needed for an unbiased estimate.
 
-## Answer quality
+### Answer quality
 
 `eval_answers.py` runs the whole assistant with Claude Haiku 5.5 on 20 questions, in two runs with the same result:
 
@@ -56,13 +58,19 @@ Example answer:
 >
 > A: Reklamácie voči dodávateľom koordinuje Jana Modelová, nákupná referentka. Telefónne číslo je v úryvku uvedené ako [TELEFÓN] [SM-03 §4]. ...
 
-## Stack
+## Running it
 
-- Python 3.13, [uv](https://docs.astral.sh/uv/)
-- PostgreSQL 17 with pgvector in Docker (port 5433)
-- fastembed for local embeddings
-- Anthropic API (Claude Haiku 5.5)
-- Streamlit for the chat interface
+```bash
+uv sync
+cp .env.example .env            # Anthropic API key and DB credentials
+docker compose up -d
+uv run ingest.py                # first run downloads the embedding model (~220 MB)
+uv run pytest                   # no database or API key needed
+uv run eval_retrieval.py        # free, no LLM calls
+uv run eval_answers.py          # 20 questions through Claude
+uv run rag.py "Kto schvaľuje nákup za 3000 €?"
+uv run streamlit run app.py
+```
 
 ## Project structure
 
@@ -79,16 +87,15 @@ eval_answers.py      facts, citations and refusals on 20 questions (uses the API
 tests/               18 tests: anonymization, prompt, citations, keywords
 ```
 
-## Running it
+## Stack
 
-```bash
-uv sync
-cp .env.example .env            # Anthropic API key and DB credentials
-docker compose up -d
-uv run ingest.py                # first run downloads the embedding model (~220 MB)
-uv run pytest                   # no database or API key needed
-uv run eval_retrieval.py        # free, no LLM calls
-uv run eval_answers.py          # 20 questions through Claude
-uv run rag.py "Kto schvaľuje nákup za 3000 €?"
-uv run streamlit run app.py
-```
+Python 3.13, uv, PostgreSQL 17 with pgvector in Docker (port 5433), fastembed for local embeddings, Anthropic API (Claude Haiku 5.5), Streamlit, pytest.
+
+## Related projects
+
+Part of a series of automation projects for a manufacturing company, all with fictional data or test websites:
+
+- [invoice-data-pipeline](https://github.com/sebastianchodur/invoice-data-pipeline): reads PDF invoices with an LLM, validates them and loads them into PostgreSQL with a dashboard
+- [price-monitor-agent](https://github.com/sebastianchodur/price-monitor-agent): a browser agent that checks prices in online shops every day
+- [lead-research-agents](https://github.com/sebastianchodur/lead-research-agents): three agents that read company websites and pick suitable customers
+- [offer-generator](https://github.com/sebastianchodur/offer-generator): turns a customer's request into a priced offer that a salesperson approves
